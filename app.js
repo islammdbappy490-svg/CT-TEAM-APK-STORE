@@ -1,0 +1,13 @@
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getDatabase,ref,get} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import {firebaseConfig} from "./firebase-config.js";
+const app=initializeApp(firebaseConfig), db=getDatabase(app);
+const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
+const $=id=>document.getElementById(id);
+let records=[];
+async function load(){try{const snap=await get(ref(db,"apps"));records=snap.exists()?Object.entries(snap.val()).map(([id,v])=>({id,...v})).filter(x=>x.active!==false):[];render(records);const s=await get(ref(db,"settings"));const cfg=s.val()||{};$("premiumBtn").style.display=cfg.premiumEnabled===false?"none":"block";$("helpBtn").onclick=()=>cfg.helpUrl?tg?.openLink(cfg.helpUrl):alert("Support link is not configured.");$("premiumBtn").onclick=()=>requestPremium();}catch(e){$("apps").innerHTML='<div class="empty">STORE CONNECTION FAILED. CHECK FIREBASE CONFIGURATION.</div>';}}
+function render(list){$("appCount").textContent=list.length+" APPS";$("apps").innerHTML=list.length?list.map(a=>`<article class="app"><span class="tag">● VERIFIED ARCHIVE</span><h3>${escapeHtml(a.name||"Unnamed App")}</h3><div class="tag">VERSION ${escapeHtml(a.version||"N/A")}</div><p>${escapeHtml(a.description||"")}</p><button data-id="${a.id}">DOWNLOAD APK</button></article>`).join(""):'<div class="empty">NO APPLICATIONS FOUND.</div>';document.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>download(b.dataset.id));}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function requestPremium(){const uid=tg?.initDataUnsafe?.user?.id;if(!uid){alert("Open this app from the Telegram bot.");return;}const {push,set}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");await set(push(ref(db,"premiumRequests")),{telegramId:String(uid),username:tg.initDataUnsafe.user.username||"",status:"pending",createdAt:Date.now()});alert("Premium request submitted for admin approval.");}
+async function download(id){alert("Download access must be verified by the secure backend before release. Backend setup is the next integration step.");}
+$("search").addEventListener("input",e=>render(records.filter(a=>(a.name||"").toLowerCase().includes(e.target.value.toLowerCase()))));load();
