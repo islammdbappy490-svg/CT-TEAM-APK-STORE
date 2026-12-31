@@ -8,11 +8,9 @@ export default async function handler(req, res) {
   }
 
   try {
-    const update = req.body;
-
-    // Telegram webhook secret verification
     const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
-    const receivedSecret = req.headers["x-telegram-bot-api-secret-token"];
+    const receivedSecret =
+      req.headers["x-telegram-bot-api-secret-token"];
 
     if (!secret || receivedSecret !== secret) {
       return res.status(401).json({
@@ -21,48 +19,37 @@ export default async function handler(req, res) {
       });
     }
 
-    // Detect channel post
-    const post = update.channel_post;
+    const update = req.body;
+    const post = update?.channel_post;
 
-    if (post) {
-      const channelId = post.chat.id;
-      const messageId = post.message_id;
-
-      const document = post.document;
-      const video = post.video;
-
-      if (document) {
-        return res.status(200).json({
-          success: true,
-          type: "document",
-          channelId,
-          messageId,
-          fileId: document.file_id,
-          fileName: document.file_name || "Unknown"
-        });
-      }
-
-      if (video) {
-        return res.status(200).json({
-          success: true,
-          type: "video",
-          channelId,
-          messageId,
-          fileId: video.file_id
-        });
-      }
+    if (!post) {
+      console.log("Telegram update received:", update?.update_id);
 
       return res.status(200).json({
         success: true,
-        type: "text",
-        channelId,
-        messageId
+        message: "Update received"
       });
     }
 
+    const channelId = post.chat.id;
+    const messageId = post.message_id;
+
+    const document = post.document;
+    const video = post.video;
+
+    console.log("========== CT TEAM APK STORE ==========");
+    console.log("CHANNEL ID:", channelId);
+    console.log("CHANNEL NAME:", post.chat.title);
+    console.log("MESSAGE ID:", messageId);
+    console.log("POST TYPE:", document ? "DOCUMENT" : video ? "VIDEO" : "TEXT");
+    console.log("=======================================");
+
     return res.status(200).json({
       success: true,
-      message: "Update received"
+      channelId,
+      messageId,
+      type: document ? "document" : video ? "video" : "text",
+      fileName: document?.file_name || null
     });
 
   } catch (error) {
