@@ -1,6 +1,5 @@
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-
 import {
   getDatabase,
   ref,
@@ -13,24 +12,22 @@ const firebaseApp = initializeApp(firebaseConfig);
 const db = getDatabase(firebaseApp);
 
 const tg = window.Telegram?.WebApp;
-
 tg?.ready();
 tg?.expand();
 
+let settings = {};
+let allApps = {};
+
 const $ = id => document.getElementById(id);
 
-let records = [];
-let settings = {};
-let premiumBusy = false;
-
-function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
     "'": "&#39;"
-  })[char]);
+  }[c]));
 }
 
 function safeUrl(value) {
@@ -42,488 +39,299 @@ function safeUrl(value) {
   }
 }
 
-/* ---------------- BOOT SCREEN ---------------- */
+function showBoot(message = "CONNECTING TO CT TEAM SERVER...") {
+  let boot = $("bootScreen");
 
-function createBootScreen() {
-  const boot = document.createElement("div");
-  boot.id = "ctBoot";
-
-  boot.innerHTML = `
-    <div class="boot-box">
-      <div class="boot-logo">CT</div>
-      <h2>CT TEAM APK STORE</h2>
-      <p class="boot-status">INITIALIZING SYSTEM...</p>
-      <div class="boot-track"><span></span></div>
-      <div class="boot-log">
-        <p>[ OK ] SYSTEM START</p>
-        <p>[ OK ] SECURITY CHECK</p>
-        <p>[ OK ] ARCHIVE CONNECT</p>
-        <p>[ OK ] TELEGRAM SESSION</p>
-        <p>[ WAIT ] LOADING STORE...</p>
+  if (!boot) {
+    boot = document.createElement("div");
+    boot.id = "bootScreen";
+    boot.style.cssText = `
+      position:fixed;inset:0;z-index:99999;
+      background:#050807;color:#45ff9a;
+      display:flex;flex-direction:column;
+      align-items:center;justify-content:center;
+      font-family:monospace;text-align:center;
+      padding:25px;
+    `;
+    boot.innerHTML = `
+      <div style="font-size:42px;font-weight:900;letter-spacing:5px">CT TEAM</div>
+      <div id="bootMessage" style="margin-top:20px;font-size:12px">
+        ${esc(message)}
       </div>
-    </div>
-  `;
-
-  const style = document.createElement("style");
-
-  style.textContent = `
-    #ctBoot {
-      position:fixed;
-      inset:0;
-      z-index:99999;
-      background:#020403;
-      color:#00ff88;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      font-family:monospace;
-      padding:20px;
-      transition:opacity .5s ease;
-    }
-
-    .boot-box {
-      width:100%;
-      max-width:390px;
-      text-align:center;
-    }
-
-    .boot-logo {
-      width:85px;
-      height:85px;
-      border:2px solid #00ff88;
-      display:grid;
-      place-items:center;
-      margin:0 auto 22px;
-      font-size:32px;
-      font-weight:900;
-      box-shadow:0 0 25px #00ff8844;
-    }
-
-    .boot-box h2 {
-      font-size:19px;
-      letter-spacing:3px;
-    }
-
-    .boot-status {
-      font-size:11px;
-      color:#8bffbd;
-      margin:22px 0 12px;
-    }
-
-    .boot-track {
-      height:4px;
-      background:#123322;
-      overflow:hidden;
-    }
-
-    .boot-track span {
-      display:block;
-      height:100%;
-      width:0;
-      background:#00ff88;
-      animation:ctProgress 5s linear forwards;
-      box-shadow:0 0 12px #00ff88;
-    }
-
-    .boot-log {
-      text-align:left;
-      margin-top:22px;
-      font-size:10px;
-      line-height:1.8;
-      color:#6aa987;
-    }
-
-    @keyframes ctProgress {
-      to { width:100%; }
-    }
-
-    #ctBoot.hide {
-      opacity:0;
-      pointer-events:none;
-    }
-  `;
-
-  document.head.appendChild(style);
-  document.body.appendChild(boot);
-
-  return boot;
+      <div style="width:190px;height:3px;background:#17452e;margin-top:22px">
+        <div style="height:3px;width:65%;background:#45ff9a"></div>
+      </div>
+    `;
+    document.body.appendChild(boot);
+  } else {
+    const text = $("bootMessage");
+    if (text) text.textContent = message;
+    boot.style.display = "flex";
+  }
 }
 
-/* ---------------- POPUP SYSTEM ---------------- */
-
-function createModal() {
-  if ($("ctModal")) return;
-
-  const modal = document.createElement("div");
-  modal.id = "ctModal";
-
-  modal.innerHTML = `
-    <div class="ct-modal-box">
-      <button class="ct-close" id="ctClose">×</button>
-      <div id="ctModalContent"></div>
-    </div>
-  `;
-
-  const style = document.createElement("style");
-
-  style.textContent = `
-    #ctModal {
-      position:fixed;
-      inset:0;
-      z-index:99990;
-      background:#000c;
-      display:none;
-      align-items:center;
-      justify-content:center;
-      padding:18px;
-    }
-
-    .ct-modal-box {
-      position:relative;
-      width:100%;
-      max-width:420px;
-      max-height:85vh;
-      overflow:auto;
-      background:#07110b;
-      border:1px solid #00d978;
-      padding:25px 18px;
-      box-shadow:0 0 35px #00ff8830;
-      color:#eafff1;
-    }
-
-    .ct-close {
-      position:absolute;
-      right:12px;
-      top:8px;
-      border:0;
-      background:transparent;
-      color:#00ff88;
-      font-size:28px;
-      cursor:pointer;
-    }
-
-    .ct-modal-box h2 {
-      color:#00ff88;
-      font-size:19px;
-      margin:8px 0 12px;
-    }
-
-    .ct-modal-box p {
-      color:#a3b9aa;
-      font-size:13px;
-      line-height:1.6;
-    }
-
-    .ct-modal-action {
-      width:100%;
-      padding:13px;
-      margin-top:18px;
-      border:1px solid #00ff88;
-      background:#00c96b;
-      color:#001b0d;
-      font-weight:900;
-      cursor:pointer;
-    }
-
-    .ct-video {
-      width:100%;
-      aspect-ratio:16/9;
-      border:1px solid #176b42;
-      background:#000;
-      margin-top:15px;
-    }
-
-    .ct-video iframe,
-    .ct-video video {
-      width:100%;
-      height:100%;
-      border:0;
-    }
-  `;
-
-  document.head.appendChild(style);
-  document.body.appendChild(modal);
-
-  $("ctClose").onclick = closeModal;
-
-  modal.addEventListener("click", event => {
-    if (event.target === modal) closeModal();
-  });
+function hideBoot() {
+  const boot = $("bootScreen");
+  if (boot) {
+    boot.style.opacity = "0";
+    boot.style.transition = "opacity .3s";
+    setTimeout(() => boot.remove(), 350);
+  }
 }
 
-function showModal(html) {
-  createModal();
-  $("ctModalContent").innerHTML = html;
-  $("ctModal").style.display = "flex";
+function showMessage(message) {
+  alert(message);
 }
 
-function closeModal() {
-  const modal = $("ctModal");
-  if (!modal) return;
+function openAdminChat() {
+  const username = String(settings.adminTelegramUsername || "")
+    .trim()
+    .replace(/^@/, "");
 
-  const frame = modal.querySelector("iframe, video");
-  if (frame) {
-    frame.src = "";
-    frame.pause?.();
+  if (!username) {
+    showMessage("Admin Telegram username is not configured. Contact support.");
+    return;
   }
 
-  modal.style.display = "none";
-}
+  const url = "https://t.me/" + encodeURIComponent(username);
 
-/* ---------------- PREMIUM POPUP ---------------- */
+  if (tg?.openTelegramLink) {
+    tg.openTelegramLink(url);
+  } else {
+    window.open(url, "_blank");
+  }
+}
 
 function showPremiumPopup() {
-  showModal(`
-    <h2>✦ PREMIUM ACCESS REQUIRED</h2>
+  let modal = $("premiumModal");
 
-    <p>
-      This application is available to Premium members only.
-      Submit a Premium Request to the Admin.
-    </p>
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "premiumModal";
+    modal.style.cssText = `
+      position:fixed;inset:0;z-index:9999;
+      background:#000d;display:flex;
+      align-items:center;justify-content:center;
+      padding:20px;
+    `;
 
-    <button class="ct-modal-action" id="ctGetPremium">
-      ✦ GET PREMIUM ACCESS
-    </button>
-  `);
+    modal.innerHTML = `
+      <div style="
+        width:100%;max-width:350px;
+        background:#0b1710;border:1px solid #45ff9a;
+        padding:25px;text-align:center;
+        color:#e8fff0;font-family:Arial;
+      ">
+        <div style="font-size:35px;color:#45ff9a">✦</div>
+        <h2>PREMIUM ACCESS REQUIRED</h2>
+        <p style="color:#91a99a;font-size:13px">
+          Premium access is required to download this application.
+        </p>
+        <button id="premiumContactBtn" style="width:100%;margin-top:12px">
+          GET PREMIUM ACCESS
+        </button>
+        <button id="premiumCloseBtn" style="
+          width:100%;margin-top:10px;
+          border-color:#32624a;background:#0a120e;color:#d6f5e1
+        ">
+          CLOSE
+        </button>
+      </div>
+    `;
 
-  $("ctGetPremium").onclick = requestPremium;
-}
+    document.body.appendChild(modal);
 
-/* ---------------- PREMIUM REQUEST ---------------- */
-
-async function requestPremium() {
-  if (premiumBusy) return;
-
-  if (!tg?.initData) {
-    alert("Please open the Store from the Telegram bot.");
-    return;
-  }
-
-  premiumBusy = true;
-
-  const button = $("ctGetPremium") || $("premiumBtn");
-
-  if (button) {
-    button.disabled = true;
-    button.textContent = "SENDING REQUEST...";
-  }
-
-  try {
-    const response = await fetch("/api/download", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        action: "premium-request",
-        initData: tg.initData
-      })
+    $("premiumContactBtn").addEventListener("click", () => {
+      openAdminChat();
     });
 
-    const result = await response.json();
-
-    if (!response.ok || !result.ok) {
-      throw new Error(result.error || "Premium request failed.");
-    }
-
-    showModal(`
-      <h2>✓ REQUEST SUBMITTED</h2>
-      <p>${escapeHtml(result.message || "Your Premium request has been sent to Admin.")}</p>
-      <button class="ct-modal-action" id="ctDone">OK</button>
-    `);
-
-    $("ctDone").onclick = closeModal;
-
-  } catch (error) {
-    console.error("Premium request error:", error);
-    alert(error.message || "Premium request failed.");
-  } finally {
-    premiumBusy = false;
-
-    const mainButton = $("premiumBtn");
-    if (mainButton) {
-      mainButton.disabled = false;
-      mainButton.textContent = "✦ GET PREMIUM ACCESS";
-    }
+    $("premiumCloseBtn").addEventListener("click", () => {
+      modal.remove();
+    });
   }
 }
 
-/* ---------------- APP PREVIEW ---------------- */
+function renderApps() {
+  const container = $("apps");
+  if (!container) return;
 
-function getPreviewContent(value) {
-  const url = safeUrl(value);
+  const query = ($("search")?.value || "").trim().toLowerCase();
 
-  if (!url) {
-    return `<p>Preview video is not available.</p>`;
-  }
+  const apps = Object.entries(allApps).filter(([id, app]) => {
+    if (!app || app.active === false) return false;
 
-  const parsed = new URL(url);
-  let embedUrl = "";
+    const text = [
+      app.name,
+      app.version,
+      app.description,
+      id
+    ].join(" ").toLowerCase();
 
-  if (
-    parsed.hostname === "youtu.be" ||
-    parsed.hostname.endsWith("youtube.com")
-  ) {
-    let videoId = "";
+    return text.includes(query);
+  });
 
-    if (parsed.hostname === "youtu.be") {
-      videoId = parsed.pathname.slice(1);
-    } else if (parsed.pathname === "/watch") {
-      videoId = parsed.searchParams.get("v") || "";
-    } else if (parsed.pathname.startsWith("/embed/")) {
-      videoId = parsed.pathname.split("/")[2] || "";
-    }
+  const count = $("appCount");
+  if (count) count.textContent = `${apps.length} APPS`;
 
-    if (/^[a-zA-Z0-9_-]{6,20}$/.test(videoId)) {
-      embedUrl = "https://www.youtube-nocookie.com/embed/" +
-        encodeURIComponent(videoId);
-    }
-  }
-
-  if (parsed.hostname === "vimeo.com") {
-    const videoId = parsed.pathname.split("/").filter(Boolean).pop();
-
-    if (/^\d+$/.test(videoId || "")) {
-      embedUrl = "https://player.vimeo.com/video/" + videoId;
-    }
-  }
-
-  if (embedUrl) {
-    return `
-      <div class="ct-video">
-        <iframe
-          src="${escapeHtml(embedUrl)}"
-          allow="accelerometer; autoplay; encrypted-media; picture-in-picture"
-          allowfullscreen>
-        </iframe>
-      </div>
+  if (!apps.length) {
+    container.innerHTML = `
+      <div class="empty">NO APPLICATIONS FOUND</div>
     `;
-  }
-
-  if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(url)) {
-    return `
-      <div class="ct-video">
-        <video controls playsinline>
-          <source src="${escapeHtml(url)}">
-        </video>
-      </div>
-    `;
-  }
-
-  return `
-    <p>Open the preview using the link below.</p>
-    <button class="ct-modal-action" id="ctOpenPreview">OPEN VIDEO</button>
-  `;
-}
-
-function watchPreview(app) {
-  const url = safeUrl(app.videoUrl);
-
-  if (!url) {
-    showModal(`
-      <h2>PREVIEW UNAVAILABLE</h2>
-      <p>Admin has not added a preview video for this application yet.</p>
-    `);
     return;
   }
 
-  showModal(`
-    <h2>▶ ${escapeHtml(app.name || "APP PREVIEW")}</h2>
-    ${getPreviewContent(url)}
-  `);
-
-  const openButton = $("ctOpenPreview");
-
-  if (openButton) {
-    openButton.onclick = () => {
-      if (tg?.openLink) tg.openLink(url);
-      else window.open(url, "_blank");
-    };
-  }
-}
-
-/* ---------------- APP RENDER ---------------- */
-
-function render(list) {
-  $("appCount").textContent = list.length + " APPS";
-
-  if (!list.length) {
-    $("apps").innerHTML =
-      '<div class="empty">NO APPLICATIONS FOUND.</div>';
-    return;
-  }
-
-  $("apps").innerHTML = list.map(app => {
+  container.innerHTML = apps.map(([id, app]) => {
     const icon = safeUrl(app.iconUrl);
+    const video = safeUrl(app.videoUrl);
 
     return `
       <article class="app">
+        ${
+          icon
+            ? `<img src="${esc(icon)}" alt="${esc(app.name)}"
+                 style="width:72px;height:72px;object-fit:cover;
+                 border-radius:14px;border:1px solid #17452e">`
+            : `<div style="
+                 width:72px;height:72px;display:grid;
+                 place-items:center;background:#10251a;
+                 border:1px solid #45ff9a;color:#45ff9a;
+                 font-size:25px;font-weight:bold
+               ">CT</div>`
+        }
 
-        <span class="tag">● VERIFIED ARCHIVE</span>
+        <h3>${esc(app.name || "Unnamed Application")}</h3>
 
-        <div class="ct-app-heading">
+        <div class="tag">VERSION: ${esc(app.version || "N/A")}</div>
 
-          ${
-            icon
-              ? `<img class="ct-app-icon"
-                  src="${escapeHtml(icon)}"
-                  alt="${escapeHtml(app.name || "App icon")}"
-                  loading="lazy"
-                  onerror="this.style.display='none'">`
-              : `<div class="ct-app-icon ct-no-icon">CT</div>`
-          }
+        <p>${esc(app.description || "No description available.")}</p>
 
-          <div class="ct-app-info">
-            <h3>${escapeHtml(app.name || "Unnamed App")}</h3>
-            <div class="tag">
-              VERSION ${escapeHtml(app.version || "N/A")}
-            </div>
-          </div>
+        ${
+          video
+            ? `<button class="secondary"
+                 data-preview="${esc(id)}"
+                 style="width:100%;margin-bottom:9px">
+                 ▶ WATCH APP PREVIEW
+               </button>`
+            : ""
+        }
 
-        </div>
-
-        <p>${escapeHtml(app.description || "")}</p>
-
-        <button class="ct-download" data-download="${escapeHtml(app.id)}">
+        <button class="primary"
+          data-download="${esc(id)}"
+          style="width:100%">
           DOWNLOAD APK
         </button>
-
-        <button class="ct-preview" data-preview="${escapeHtml(app.id)}">
-          ▶ WATCH APP PREVIEW
-        </button>
-
       </article>
     `;
   }).join("");
 
-  document.querySelectorAll("[data-download]").forEach(button => {
-    button.onclick = () => download(button.dataset.download);
+  container.querySelectorAll("[data-download]").forEach(button => {
+    button.addEventListener("click", () => {
+      download(button.dataset.download);
+    });
   });
 
-  document.querySelectorAll("[data-preview]").forEach(button => {
-    button.onclick = () => {
-      const app = records.find(item => item.id === button.dataset.preview);
-      if (app) watchPreview(app);
-    };
+  container.querySelectorAll("[data-preview]").forEach(button => {
+    button.addEventListener("click", () => {
+      showPreview(button.dataset.preview);
+    });
   });
 }
 
-/* ---------------- DOWNLOAD ---------------- */
+function showPreview(id) {
+  const app = allApps[id];
+  const videoUrl = safeUrl(app?.videoUrl);
 
-async function download(id) {
-  if (!tg?.initData) {
-    alert("Please open the Store from the Telegram bot.");
+  if (!videoUrl) {
+    showMessage("Preview video is not available.");
     return;
   }
 
-  const buttons = document.querySelectorAll("[data-download]");
+  let modal = $("videoPreviewModal");
 
-  buttons.forEach(button => {
-    if (button.dataset.download === id) {
-      button.disabled = true;
-      button.textContent = "CHECKING ACCESS...";
-    }
+  if (modal) modal.remove();
+
+  modal = document.createElement("div");
+  modal.id = "videoPreviewModal";
+  modal.style.cssText = `
+    position:fixed;inset:0;z-index:10000;
+    background:#000e;display:flex;
+    align-items:center;justify-content:center;padding:18px;
+  `;
+
+  modal.innerHTML = `
+    <div style="
+      width:100%;max-width:550px;background:#0b1710;
+      border:1px solid #45ff9a;padding:15px;
+    ">
+      <div style="
+        display:flex;justify-content:space-between;
+        align-items:center;color:#45ff9a;margin-bottom:12px
+      ">
+        <b>${esc(app.name || "APP PREVIEW")}</b>
+        <button id="closePreview" style="padding:7px 12px">✕</button>
+      </div>
+
+      <video
+        src="${esc(videoUrl)}"
+        controls
+        playsinline
+        preload="metadata"
+        style="width:100%;max-height:65vh;background:#000"
+      ></video>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  $("closePreview").addEventListener("click", () => {
+    modal.remove();
   });
+}
+
+async function loadSettings() {
+  try {
+    const snapshot = await get(ref(db, "settings"));
+    settings = snapshot.val() || {};
+  } catch (error) {
+    console.error("Settings error:", error);
+    settings = {};
+  }
+
+  const premiumButton = $("premiumBtn");
+  if (premiumButton) {
+    premiumButton.style.display =
+      settings.premiumEnabled === false ? "none" : "";
+  }
+
+  const helpButton = $("helpBtn");
+  if (helpButton) {
+    helpButton.onclick = () => {
+      const helpUrl = safeUrl(settings.helpUrl);
+
+      if (helpUrl) {
+        if (tg?.openTelegramLink && helpUrl.includes("t.me/")) {
+          tg.openTelegramLink(helpUrl);
+        } else {
+          window.open(helpUrl, "_blank");
+        }
+      } else {
+        openAdminChat();
+      }
+    };
+  }
+}
+
+async function loadApps() {
+  const snapshot = await get(ref(db, "apps"));
+  allApps = snapshot.val() || {};
+  renderApps();
+}
+
+async function download(id) {
+  if (!tg?.initData) {
+    showMessage("Open this app from the Telegram bot.");
+    return;
+  }
 
   try {
     const response = await fetch("/api/download", {
@@ -552,110 +360,43 @@ async function download(id) {
     window.location.href = result.downloadUrl;
 
   } catch (error) {
-    console.error("Download error:", error);
-    alert(error.message || "Download failed.");
-  } finally {
-    buttons.forEach(button => {
-      if (button.dataset.download === id) {
-        button.disabled = false;
-        button.textContent = "DOWNLOAD APK";
-      }
-    });
+    showMessage(error.message || "Download failed.");
   }
 }
 
-/* ---------------- SEARCH ---------------- */
-
-$("search").addEventListener("input", event => {
-  const query = event.target.value.trim().toLowerCase();
-
-  render(records.filter(app =>
-    String(app.name || "").toLowerCase().includes(query)
-  ));
-});
-
-/* ---------------- SETTINGS ---------------- */
-
-async function loadSettings() {
-  try {
-    const snapshot = await get(ref(db, "settings"));
-    settings = snapshot.val() || {};
-
-    $("premiumBtn").style.display =
-      settings.premiumEnabled === false ? "none" : "block";
-
-    $("premiumBtn").onclick = requestPremium;
-
-    $("helpBtn").onclick = () => {
-      const url = safeUrl(settings.helpUrl);
-
-      if (!url) {
-        alert("Support link is not configured.");
-        return;
-      }
-
-      if (tg?.openLink) tg.openLink(url);
-      else window.open(url, "_blank");
-    };
-
-  } catch (error) {
-    console.error("Settings loading error:", error);
-
-    $("premiumBtn").onclick = requestPremium;
-    $("helpBtn").onclick = () => {
-      alert("Support link is not configured.");
-    };
-  }
-}
-
-/* ---------------- LOAD APPS ---------------- */
-
-async function loadApps() {
-  $("apps").innerHTML =
-    '<div class="empty">LOADING APPLICATIONS...</div>';
+async function startApp() {
+  showBoot();
 
   try {
-    const snapshot = await get(ref(db, "apps"));
+    await loadSettings();
+    await loadApps();
 
-    records = snapshot.exists()
-      ? Object.entries(snapshot.val())
-          .map(([id, app]) => ({ id, ...app }))
-          .filter(app => app.active !== false)
-      : [];
+    const premiumButton = $("premiumBtn");
+    if (premiumButton) {
+      premiumButton.onclick = openAdminChat;
+    }
 
-    render(records);
+    const search = $("search");
+    if (search) {
+      search.addEventListener("input", renderApps);
+    }
+
+    hideBoot();
 
   } catch (error) {
-    console.error("App loading error:", error);
+    console.error("Store loading error:", error);
 
-    $("apps").innerHTML =
-      '<div class="empty">STORE CONNECTION FAILED. PLEASE TRY AGAIN.</div>';
+    showBoot("SERVER CONNECTION FAILED");
 
-    $("appCount").textContent = "0 APPS";
+    const container = $("apps");
+    if (container) {
+      container.innerHTML = `
+        <div class="empty">
+          SERVER CONNECTION FAILED. PLEASE REFRESH.
+        </div>
+      `;
+    }
   }
 }
 
-/* ---------------- START ---------------- */
-
-async function startStore() {
-  const boot = createBootScreen();
-  const startTime = Date.now();
-
-  await Promise.all([
-    loadApps(),
-    loadSettings()
-  ]);
-
-  const remaining = Math.max(0, 5000 - (Date.now() - startTime));
-
-  setTimeout(() => {
-    boot.classList.add("hide");
-
-    setTimeout(() => {
-      boot.remove();
-    }, 550);
-
-  }, remaining);
-}
-
-startStore();
+startApp();
