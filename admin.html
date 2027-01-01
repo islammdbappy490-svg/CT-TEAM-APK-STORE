@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -9,9 +10,16 @@
 <body>
   <canvas id="rain"></canvas>
   <div class="scan"></div>
+
   <main class="admin">
     <header>
-      <div class="brand"><span class="mark">CT</span><div><b>ADMIN CONSOLE</b><small>CONTROL CENTER</small></div></div>
+      <div class="brand">
+        <span class="mark">CT</span>
+        <div>
+          <b>ADMIN CONSOLE</b>
+          <small>CONTROL CENTER</small>
+        </div>
+      </div>
       <a href="/">← USER STORE</a>
     </header>
 
@@ -24,8 +32,10 @@
     <section id="loginBox" class="panel">
       <label for="email">ADMIN EMAIL</label>
       <input id="email" type="email" autocomplete="username" placeholder="admin@example.com">
+
       <label for="password">PASSWORD</label>
       <input id="password" type="password" autocomplete="current-password" placeholder="Password">
+
       <button id="login" class="primary">AUTHENTICATE</button>
       <p id="loginMsg" class="muted" aria-live="polite"></p>
     </section>
@@ -40,7 +50,7 @@
 
       <div class="panel">
         <h2>TELEGRAM APK UPLOADS</h2>
-        <p class="muted">APK ফাইলটি নির্ধারিত Telegram channel-এ পাঠানোর পর এখানে approve করো।</p>
+        <p class="muted">APK ফাইলটি Telegram channel-এ পাঠানোর পর এখানে approve করো।</p>
         <div id="pendingUploads">Loading pending uploads...</div>
       </div>
 
@@ -57,32 +67,42 @@
 
       <div class="panel">
         <h2>USER INBOX</h2>
-        <p class="muted">শুধু বটকে পাঠানো মেসেজ এখানে দেখা যাবে; ব্যক্তিগত Telegram inbox নয়।</p>
+        <p class="muted">বটকে পাঠানো মেসেজ এখানে দেখা যাবে।</p>
         <div id="inbox">একজন user থেকে VIEW MESSAGES চাপো।</div>
       </div>
 
       <div class="panel">
         <h2>STORE SETTINGS</h2>
-        <label for="premiumEnabled">PREMIUM REQUEST BUTTON</label>
+
+        <label for="premiumEnabled">PREMIUM BUTTON</label>
         <select id="premiumEnabled">
           <option value="true">Enabled</option>
           <option value="false">Disabled</option>
         </select>
+
+        <label for="adminTelegramUsername">ADMIN TELEGRAM USERNAME</label>
+        <input id="adminTelegramUsername" placeholder="@YourAdminUsername">
+
         <label for="helpUrl">HELP / SUPPORT URL</label>
         <input id="helpUrl" placeholder="https://t.me/your_support">
+
         <label for="subscriptionUrl">PREMIUM SUBSCRIPTION URL</label>
-        <input id="subscriptionUrl" placeholder="https://t.me/your_username">
+        <input id="subscriptionUrl" placeholder="https://t.me/your_channel">
+
         <button id="saveSettings" class="secondary">SAVE SETTINGS</button>
         <p id="settingsMsg" class="muted" aria-live="polite"></p>
       </div>
 
       <div class="panel">
         <h2>APP CATALOGUE</h2>
+        <p class="muted">প্রতিটি অ্যাপের Icon URL ও Preview Video এখানে পরিবর্তন করতে পারবে।</p>
         <div id="catalogue">No apps loaded.</div>
       </div>
+
       <button id="refresh" class="secondary">REFRESH DASHBOARD</button>
     </section>
   </main>
+
   <script type="module" src="admin.js"></script>
 </body>
 </html>
