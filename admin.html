@@ -1,108 +1,118 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>CT TEAM | ADMIN</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CT TEAM | ADMIN</title>
+<link rel="stylesheet" href="style.css">
+<style>
+*{box-sizing:border-box}
+body{background:#050907;color:#eaffef;font-family:Arial,sans-serif;margin:0;padding:18px}
+.container{max-width:850px;margin:auto}
+.panel{background:#0b1510;border:1px solid #245b3b;border-radius:12px;padding:18px;margin:15px 0}
+h1,h2,h3{color:#45ff9a}
+label{display:block;margin:13px 0 6px;color:#9fc9ad;font-size:12px}
+input,textarea,select{width:100%;padding:12px;background:#050b07;color:white;border:1px solid #285b3d;border-radius:7px;outline:none}
+textarea{min-height:75px}
+button{padding:11px 15px;background:#123b25;color:#45ff9a;border:1px solid #45ff9a;border-radius:7px;margin:7px 5px 0 0;font-weight:bold;cursor:pointer}
+button.danger{color:#ff7777;border-color:#a33;background:#291010}
+.hidden{display:none!important}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:#102117;padding:13px;border-radius:8px;text-align:center}
+.stat b{display:block;font-size:22px;color:#45ff9a}
+.request,.catalogue-item{background:#101d15;border:1px solid #254a32;padding:13px;border-radius:8px;margin:10px 0;overflow-wrap:anywhere}
+.muted{color:#91aa99;font-size:12px}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
 </head>
 <body>
-  <canvas id="rain"></canvas>
-  <div class="scan"></div>
+<div class="container">
 
-  <main class="admin">
-    <header>
-      <div class="brand">
-        <span class="mark">CT</span>
-        <div>
-          <b>ADMIN CONSOLE</b>
-          <small>CONTROL CENTER</small>
-        </div>
-      </div>
-      <a href="/">← USER STORE</a>
-    </header>
+<header class="panel">
+<h1>CT TEAM</h1>
+<div>ADMIN CONSOLE // CONTROL CENTER</div>
+<a href="/" style="color:#45ff9a">← USER STORE</a>
+</header>
 
-    <section class="hero">
-      <p class="eyebrow">RESTRICTED ACCESS</p>
-      <h1>ADMIN <em>DASHBOARD</em></h1>
-      <p class="muted">Sign in with an authorized administrator account.</p>
-    </section>
+<section id="loginBox" class="panel">
+<h2>RESTRICTED ACCESS</h2>
+<p>Sign in with an authorized administrator account.</p>
+<label>ADMIN EMAIL</label>
+<input id="email" type="email" placeholder="Admin email">
+<label>PASSWORD</label>
+<input id="password" type="password" placeholder="Password">
+<button id="login">AUTHENTICATE</button>
+<p id="loginMsg" class="muted"></p>
+</section>
 
-    <section id="loginBox" class="panel">
-      <label for="email">ADMIN EMAIL</label>
-      <input id="email" type="email" autocomplete="username" placeholder="admin@example.com">
+<main id="dashboard" class="hidden">
 
-      <label for="password">PASSWORD</label>
-      <input id="password" type="password" autocomplete="current-password" placeholder="Password">
+<section class="panel">
+<h2>ADMIN DASHBOARD</h2>
+<div class="stats">
+<div class="stat">TOTAL USERS<b id="totalUsers">0</b></div>
+<div class="stat">APP RECORDS<b id="totalApps">0</b></div>
+<div class="stat">PENDING REQUESTS<b id="pending">0</b></div>
+<div class="stat">PENDING APK<b id="pendingApk">0</b></div>
+</div>
+<button id="refresh">REFRESH DASHBOARD</button>
+</section>
 
-      <button id="login" class="primary">AUTHENTICATE</button>
-      <p id="loginMsg" class="muted" aria-live="polite"></p>
-    </section>
+<section class="panel">
+<h2>TELEGRAM APK UPLOADS</h2>
+<p class="muted">APK ফাইলটি নির্ধারিত Telegram channel-এ পাঠানোর পর এখানে approve করো।</p>
+<div id="pendingUploads">Loading pending uploads...</div>
+</section>
 
-    <section id="dashboard" class="hidden">
-      <div class="stats">
-        <div class="panel"><small>TOTAL USERS</small><b id="totalUsers">0</b></div>
-        <div class="panel"><small>APP RECORDS</small><b id="totalApps">0</b></div>
-        <div class="panel"><small>PENDING REQUESTS</small><b id="pending">0</b></div>
-        <div class="panel"><small>PENDING APK</small><b id="pendingApk">0</b></div>
-      </div>
+<section class="panel">
+<h2>PREMIUM REQUESTS</h2>
+<div id="requests">No requests loaded.</div>
+</section>
 
-      <div class="panel">
-        <h2>TELEGRAM APK UPLOADS</h2>
-        <p class="muted">APK ফাইলটি Telegram channel-এ পাঠানোর পর এখানে approve করো।</p>
-        <div id="pendingUploads">Loading pending uploads...</div>
-      </div>
+<section class="panel">
+<h2>TELEGRAM USERS</h2>
+<input id="userSearch" placeholder="Search Telegram user">
+<div id="users">Loading users...</div>
+</section>
 
-      <div class="panel">
-        <h2>PREMIUM REQUESTS</h2>
-        <div id="requests">No requests loaded.</div>
-      </div>
+<section class="panel">
+<h2>USER INBOX</h2>
+<p class="muted">শুধু বটকে পাঠানো মেসেজ এখানে দেখা যাবে; ব্যক্তিগত Telegram inbox নয়।</p>
+<div id="inbox">একজন user থেকে VIEW MESSAGES চাপো।</div>
+</section>
 
-      <div class="panel">
-        <h2>TELEGRAM USERS</h2>
-        <input id="userSearch" type="search" placeholder="Search username, name or Telegram ID">
-        <div id="users">Loading users...</div>
-      </div>
+<section class="panel">
+<h2>STORE SETTINGS</h2>
 
-      <div class="panel">
-        <h2>USER INBOX</h2>
-        <p class="muted">বটকে পাঠানো মেসেজ এখানে দেখা যাবে।</p>
-        <div id="inbox">একজন user থেকে VIEW MESSAGES চাপো।</div>
-      </div>
+<label>PREMIUM REQUEST BUTTON</label>
+<select id="premiumEnabled">
+<option value="true">Enabled</option>
+<option value="false">Disabled</option>
+</select>
 
-      <div class="panel">
-        <h2>STORE SETTINGS</h2>
+<label>ADMIN TELEGRAM USERNAME</label>
+<input id="adminTelegramUsername" placeholder="@YourAdminUsername">
 
-        <label for="premiumEnabled">PREMIUM BUTTON</label>
-        <select id="premiumEnabled">
-          <option value="true">Enabled</option>
-          <option value="false">Disabled</option>
-        </select>
+<label>HELP / SUPPORT URL</label>
+<input id="helpUrl" placeholder="https://t.me/YourSupport">
 
-        <label for="adminTelegramUsername">ADMIN TELEGRAM USERNAME</label>
-        <input id="adminTelegramUsername" placeholder="@YourAdminUsername">
+<label>PREMIUM SUBSCRIPTION URL</label>
+<input id="subscriptionUrl" placeholder="https://t.me/YourChannel">
 
-        <label for="helpUrl">HELP / SUPPORT URL</label>
-        <input id="helpUrl" placeholder="https://t.me/your_support">
+<button id="saveSettings">SAVE SETTINGS</button>
+<p id="settingsMsg" class="muted"></p>
+</section>
 
-        <label for="subscriptionUrl">PREMIUM SUBSCRIPTION URL</label>
-        <input id="subscriptionUrl" placeholder="https://t.me/your_channel">
+<section class="panel">
+<h2>APP CATALOGUE</h2>
+<p class="muted">এখানে প্রতিটি অ্যাপের Icon URL এবং Preview Video Link পরিবর্তন করা যাবে।</p>
+<div id="catalogue">No apps loaded.</div>
+</section>
 
-        <button id="saveSettings" class="secondary">SAVE SETTINGS</button>
-        <p id="settingsMsg" class="muted" aria-live="polite"></p>
-      </div>
+</main>
+</div>
 
-      <div class="panel">
-        <h2>APP CATALOGUE</h2>
-        <p class="muted">প্রতিটি অ্যাপের Icon URL ও Preview Video এখানে পরিবর্তন করতে পারবে।</p>
-        <div id="catalogue">No apps loaded.</div>
-      </div>
-
-      <button id="refresh" class="secondary">REFRESH DASHBOARD</button>
-    </section>
-  </main>
-
-  <script type="module" src="admin.js"></script>
+<script type="module" src="admin.js"></script>
 </body>
 </html>
