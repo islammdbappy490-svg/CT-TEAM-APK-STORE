@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CT TEAM | ADMIN</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="rain"></canvas>
+  <div class="scan"></div>
+  <main class="admin">
+    <header>
+      <div class="brand"><span class="mark">CT</span><div><b>ADMIN CONSOLE</b><small>CONTROL CENTER</small></div></div>
+      <a href="/">← USER STORE</a>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow">RESTRICTED ACCESS</p>
+      <h1>ADMIN <em>DASHBOARD</em></h1>
+      <p class="muted">Sign in with an authorized administrator account.</p>
+    </section>
+
+    <section id="loginBox" class="panel">
+      <label for="email">ADMIN EMAIL</label>
+      <input id="email" type="email" autocomplete="username" placeholder="admin@example.com">
+      <label for="password">PASSWORD</label>
+      <input id="password" type="password" autocomplete="current-password" placeholder="Password">
+      <button id="login" class="primary">AUTHENTICATE</button>
+      <p id="loginMsg" class="muted" aria-live="polite"></p>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <div class="stats">
+        <div class="panel"><small>TOTAL USERS</small><b id="totalUsers">0</b></div>
+        <div class="panel"><small>APP RECORDS</small><b id="totalApps">0</b></div>
+        <div class="panel"><small>PENDING REQUESTS</small><b id="pending">0</b></div>
+        <div class="panel"><small>PENDING APK</small><b id="pendingApk">0</b></div>
+      </div>
+
+      <div class="panel">
+        <h2>TELEGRAM APK UPLOADS</h2>
+        <p class="muted">APK ফাইলটি নির্ধারিত Telegram channel-এ পাঠানোর পর এখানে approve করো।</p>
+        <div id="pendingUploads">Loading pending uploads...</div>
+      </div>
+
+      <div class="panel">
+        <h2>PREMIUM REQUESTS</h2>
+        <div id="requests">No requests loaded.</div>
+      </div>
+
+      <div class="panel">
+        <h2>TELEGRAM USERS</h2>
+        <input id="userSearch" type="search" placeholder="Search username, name or Telegram ID">
+        <div id="users">Loading users...</div>
+      </div>
+
+      <div class="panel">
+        <h2>USER INBOX</h2>
+        <p class="muted">শুধু বটকে পাঠানো মেসেজ এখানে দেখা যাবে; ব্যক্তিগত Telegram inbox নয়।</p>
+        <div id="inbox">একজন user থেকে VIEW MESSAGES চাপো।</div>
+      </div>
+
+      <div class="panel">
+        <h2>STORE SETTINGS</h2>
+        <label for="premiumEnabled">PREMIUM REQUEST BUTTON</label>
+        <select id="premiumEnabled">
+          <option value="true">Enabled</option>
+          <option value="false">Disabled</option>
+        </select>
+        <label for="helpUrl">HELP / SUPPORT URL</label>
+        <input id="helpUrl" placeholder="https://t.me/your_support">
+        <label for="subscriptionUrl">PREMIUM SUBSCRIPTION URL</label>
+        <input id="subscriptionUrl" placeholder="https://t.me/your_username">
+        <button id="saveSettings" class="secondary">SAVE SETTINGS</button>
+        <p id="settingsMsg" class="muted" aria-live="polite"></p>
+      </div>
+
+      <div class="panel">
+        <h2>APP CATALOGUE</h2>
+        <div id="catalogue">No apps loaded.</div>
+      </div>
+      <button id="refresh" class="secondary">REFRESH DASHBOARD</button>
+    </section>
+  </main>
+  <script type="module" src="admin.js"></script>
+</body>
+</html>
