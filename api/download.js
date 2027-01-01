@@ -39,8 +39,8 @@ function verifyTelegramInitData(initData) {
     .map(([key, value]) => `${key}=${value}`)
     .join("\n");
 
-  const secretKey = createHmac("sha256", token)
-  .update("WebAppData")
+  const secretKey = createHmac("sha256", "WebAppData")
+  .update(token)
   .digest();
 
   const calculatedHash = createHmac("sha256", secretKey)
